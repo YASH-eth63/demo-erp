@@ -21,32 +21,38 @@ Production (`/home/frappe/frappe-bench`, erp.rndstore.in) is never changed.
    `getent hosts demo.rndstore.in` on the server shows that IP.
 2. **Space**: the demo needs about 2 GB RAM free while building and 6 GB disk.
    Check with `free -h` and `df -h /`.
-3. **Access to the private repo**: the server reads `demo-erp` with the frappe user's SSH key,
-   the same way it reads `rndstore_erp`. On GitHub open the `demo-erp` repo, then
-   Settings, then Deploy keys, then Add deploy key. Paste the output of:
+3. **Access to the private repo**: `setup.sh` checks this and shows you the key to add if needed.
+
+## Install (one command)
+
+`setup.sh` (in the root of this repo) does everything: it checks GitHub access, pulls the
+demo from GitHub, and installs it.
+
+1. Put `setup.sh` on the server. The repo is private, so the easiest way is to open
+   `setup.sh` on github.com, click **Raw**, copy all of it, then on the server:
 
    ```bash
-   sudo -u frappe cat /home/frappe/.ssh/id_ed25519.pub
+   nano ~/setup.sh
    ```
 
-   Read access is enough. (If production uses a different key file, use that one.)
+   paste, save with `Ctrl+O`, `Enter`, `Ctrl+X`.
 
-## Install
+2. Run it:
 
-```bash
-sudo -u frappe git clone git@github.com:YASH-eth63/demo-erp.git /tmp/demo-erp
-```
+   ```bash
+   sudo bash ~/setup.sh
+   ```
 
-```bash
-sudo bash /tmp/demo-erp/scripts/install.sh
-```
+If the server cannot read the repo yet, the script prints an SSH key and waits: add it on
+GitHub (demo-erp, then Settings, then Deploy keys, then Add deploy key, read only) and press Enter.
 
-The script asks for two passwords on the screen (nothing is saved in the log):
+Then it asks for two passwords on the screen (nothing is saved in the log):
 
 * the MariaDB root password (the same one production uses)
 * a **new** Administrator password for the demo site; keep it private
 
 It takes 15 to 30 minutes. At the end it prints the demo link and the public demo login.
+Running it again later pulls the newest version and skips finished steps.
 
 ### Options
 

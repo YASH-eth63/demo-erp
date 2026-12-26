@@ -15,7 +15,7 @@ What this app adds on top of `rndstore_erp`:
 ## Install on a VPS (isolated from production)
 
 ```bash
-sudo bash scripts/install.sh
+sudo bash setup.sh
 ```
 
 Read `docs/INSTALL.md` first. The script builds a separate bench in `/home/frappe/demo-bench`
