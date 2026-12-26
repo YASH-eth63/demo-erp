@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # One command: pull the demo from GitHub and set everything up.
 #
+#   curl -fsSL https://raw.githubusercontent.com/YASH-eth63/demo-erp/main/setup.sh -o setup.sh
 #   sudo bash setup.sh
 #
-# 1. Makes sure the frappe user has an SSH key that GitHub accepts for the
-#    private demo-erp repo (prints the key and waits if it is not added yet).
+# 1. Checks that the server can read demo-erp. The repo is public, so this
+#    needs nothing; if DEMO_REPO is an SSH address (git@...), it makes sure
+#    the frappe user has a key GitHub accepts and shows it if not.
 # 2. Clones demo-erp, or pulls the latest version if it is already there.
 # 3. Runs scripts/install.sh from it (separate demo bench next to production).
 #
@@ -14,7 +16,7 @@
 set -Eeuo pipefail
 
 FRAPPE_USER="${FRAPPE_USER:-frappe}"
-DEMO_REPO="${DEMO_REPO:-git@github.com:YASH-eth63/demo-erp.git}"
+DEMO_REPO="${DEMO_REPO:-https://github.com/YASH-eth63/demo-erp.git}"
 DEMO_REPO_BRANCH="${DEMO_REPO_BRANCH:-main}"
 FRAPPE_HOME="$(getent passwd "$FRAPPE_USER" | cut -d: -f6 || true)"
 SRC="${SRC:-$FRAPPE_HOME/demo-erp-src}"
@@ -37,6 +39,9 @@ fi
 
 can_read() { as_frappe "GIT_SSH_COMMAND='ssh -o BatchMode=yes' git ls-remote --exit-code '$DEMO_REPO' >/dev/null 2>&1"; }
 
+if ! can_read && [[ "$DEMO_REPO" != git@* ]]; then
+	die "cannot read $DEMO_REPO (check the address, and that the server can reach github.com)"
+fi
 if ! can_read; then
 	key=$(as_frappe 'ls ~/.ssh/id_ed25519.pub ~/.ssh/id_rsa.pub 2>/dev/null | head -1' || true)
 	if [[ -z "$key" ]]; then
@@ -45,7 +50,7 @@ if ! can_read; then
 	fi
 	cat <<EOF
 
-   The server cannot read the private repo yet. Add this key on GitHub:
+   The server cannot read the repo yet. Add this key on GitHub:
    github.com/YASH-eth63/demo-erp -> Settings -> Deploy keys -> Add deploy key
    (title: vps, leave "Allow write access" off), then come back here.
 

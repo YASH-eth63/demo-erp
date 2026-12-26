@@ -21,32 +21,23 @@ Production (`/home/frappe/frappe-bench`, erp.rndstore.in) is never changed.
    `getent hosts demo.rndstore.in` on the server shows that IP.
 2. **Space**: the demo needs about 2 GB RAM free while building and 6 GB disk.
    Check with `free -h` and `df -h /`.
-3. **Access to the private repo**: `setup.sh` checks this and shows you the key to add if needed.
+3. **GitHub access**: `demo-erp` is public, nothing to do. The installer also fetches your private
+   `rndstore_erp` with the same key production uses, so that already works.
 
 ## Install (one command)
 
-`setup.sh` (in the root of this repo) does everything: it checks GitHub access, pulls the
-demo from GitHub, and installs it.
+`setup.sh` does everything: it pulls the demo from GitHub and installs it.
+On the server, as your normal sudo user:
 
-1. Put `setup.sh` on the server. The repo is private, so the easiest way is to open
-   `setup.sh` on github.com, click **Raw**, copy all of it, then on the server:
+```bash
+curl -fsSL https://raw.githubusercontent.com/YASH-eth63/demo-erp/main/setup.sh -o ~/setup.sh
+```
 
-   ```bash
-   nano ~/setup.sh
-   ```
+```bash
+sudo bash ~/setup.sh
+```
 
-   paste, save with `Ctrl+O`, `Enter`, `Ctrl+X`.
-
-2. Run it:
-
-   ```bash
-   sudo bash ~/setup.sh
-   ```
-
-If the server cannot read the repo yet, the script prints an SSH key and waits: add it on
-GitHub (demo-erp, then Settings, then Deploy keys, then Add deploy key, read only) and press Enter.
-
-Then it asks for two passwords on the screen (nothing is saved in the log):
+It asks for two passwords on the screen (nothing is saved in the log):
 
 * the MariaDB root password (the same one production uses)
 * a **new** Administrator password for the demo site; keep it private

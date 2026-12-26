@@ -38,9 +38,10 @@ SOCKETIO_PORT="${SOCKETIO_PORT:-9001}"
 REDIS_QUEUE_PORT="${REDIS_QUEUE_PORT:-11001}"
 REDIS_CACHE_PORT="${REDIS_CACHE_PORT:-13001}"
 
-# Private repos are fetched with the frappe user's GitHub deploy key (same as production).
+# rndstore_erp is private: it is fetched with the frappe user's GitHub key, as production does.
+# demo-erp is public: plain HTTPS, no key needed.
 RNDSTORE_REPO="${RNDSTORE_REPO:-}"   # default: the remote of production's rndstore_erp
-DEMO_REPO="${DEMO_REPO:-git@github.com:YASH-eth63/demo-erp.git}"
+DEMO_REPO="${DEMO_REPO:-https://github.com/YASH-eth63/demo-erp.git}"
 DEMO_REPO_BRANCH="${DEMO_REPO_BRANCH:-main}"
 
 DEMO_COMPANY="${DEMO_COMPANY:-R and D Control Systems (Demo)}"
@@ -136,7 +137,7 @@ fi
 
 info "Repos reachable?"
 as_frappe "git ls-remote --exit-code '$RNDSTORE_REPO' >/dev/null" || die "cannot read $RNDSTORE_REPO as $FRAPPE_USER"
-as_frappe "git ls-remote --exit-code '$DEMO_REPO' >/dev/null" || die "cannot read $DEMO_REPO as $FRAPPE_USER (add the deploy key, see docs/INSTALL.md)"
+as_frappe "git ls-remote --exit-code '$DEMO_REPO' >/dev/null" || die "cannot read $DEMO_REPO as $FRAPPE_USER"
 
 # ------------------------------------------------------------------ passwords
 SITE_EXISTS=0
