@@ -284,7 +284,9 @@ NGX_LINK=/etc/nginx/conf.d/demo-bench.conf
 ln -sfn "$DEMO_BENCH/config/supervisor.conf" "$SUP_LINK"
 ln -sfn "$DEMO_BENCH/config/nginx.conf" "$NGX_LINK"
 
-if ! nginx -t >>"$LOG" 2>&1; then
+if ! nginx_out=$(nginx -t 2>&1); then
+	printf '%s\n' "$nginx_out" >>"$LOG"
+	grep -E "emerg|\[error\]" <<<"$nginx_out" | sed 's/^/   nginx: /' | tee -a "$LOG" || true
 	rm -f "$NGX_LINK"
 	nginx -t >>"$LOG" 2>&1 || true
 	die "nginx rejected the demo config; it was removed again, production is unchanged. Details: $LOG"
