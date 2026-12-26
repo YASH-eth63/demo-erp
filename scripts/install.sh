@@ -68,6 +68,17 @@ as_frappe() { sudo -u "$FRAPPE_USER" -H bash -lc "$1"; }
 in_bench() { as_frappe "cd '$DEMO_BENCH' && $1"; }
 logged() { "$@" 2>&1 | tee -a "$LOG"; }
 
+# The demo's nginx file. --log_format none: nginx's standard log format (bench's
+# default "main" only exists if nginx.conf defines it, and this server's does not).
+# Without IPv6 on the server, the [::] listeners are dropped.
+make_nginx_conf() {
+	logged in_bench "bench setup nginx --yes --logging combined --log_format none"
+	if [[ ! -s /proc/net/if_inet6 ]]; then
+		in_bench "sed -i '/listen \[::\]/d' config/nginx.conf"
+		info "no IPv6 here, demo nginx listens on IPv4 only"
+	fi
+}
+
 port_free() { [[ -z "$(ss -ltnH "( sport = :$1 )" 2>/dev/null)" ]]; }
 
 ask_secret() {  # ask_secret VAR "prompt" [min_len]
@@ -277,7 +288,7 @@ in_bench "bench --site '$DEMO_DOMAIN' enable-scheduler" | tee -a "$LOG"
 step "Supervisor and nginx (separate files, production untouched)"
 # --skip-supervisord: do not touch the system's supervisord.conf (production set it up already)
 logged in_bench "bench setup supervisor --yes --skip-supervisord"
-logged in_bench "bench setup nginx --yes"
+make_nginx_conf
 
 SUP_LINK=/etc/supervisor/conf.d/demo-bench.conf
 NGX_LINK=/etc/nginx/conf.d/demo-bench.conf
@@ -324,7 +335,7 @@ else
 		in_bench "bench --site '$DEMO_DOMAIN' set-config ssl_certificate '$live/fullchain.pem'"
 		in_bench "bench --site '$DEMO_DOMAIN' set-config ssl_certificate_key '$live/privkey.pem'"
 		cp -a "$DEMO_BENCH/config/nginx.conf" "$DEMO_BENCH/config/nginx.conf.http-only"
-		logged in_bench "bench setup nginx --yes"
+		make_nginx_conf
 		if nginx -t >>"$LOG" 2>&1; then
 			systemctl reload nginx
 			info "https on"
