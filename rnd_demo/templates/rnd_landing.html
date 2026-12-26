@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>{{ title }}</title>
+	<meta name="description" content="{{ description }}">
+	<meta name="theme-color" content="#0a1230">
+	<link rel="icon" href="/assets/rndstore_erp/images/favicon.png">
+	<link rel="apple-touch-icon" href="/assets/rndstore_erp/images/apple-touch-icon.png">
+	{{ include_style("rnd_demo_home.bundle.css") }}
+</head>
+<body class="rnd-land">
+	<a class="rl-skip" href="#main">Skip to content</a>
+	{% block content %}{% endblock %}
+	{{ include_script("rnd_demo_home.bundle.js") }}
+</body>
+</html>

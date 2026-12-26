@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="38%" r="70%">
+    <stop offset="0" stop-color="#f7f2ea"/><stop offset="1" stop-color="#eadfcd"/>
+  </radialGradient>
+  <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3d58c"/><stop offset="1" stop-color="#c9a253"/></linearGradient><radialGradient id="glow" cx="50%" cy="0%" r="80%"><stop offset="0" stop-color="#fff3c4" stop-opacity=".9"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="480" height="480" rx="40" fill="url(#bg)"/>
+<ellipse cx="240" cy="380" rx="110" ry="16" fill="#0b1a4a" opacity=".12"/>
+
+<path d="M150 210h180l70 150H80z" fill="url(#glow)" opacity=".7"/>
+<path d="M180 90h120l40 120H140z" fill="url(#shade)"/>
+<path d="M180 90h40l-20 120h-60z" fill="#fff" opacity=".25"/>
+<rect x="232" y="210" width="16" height="130" rx="8" fill="#2a3144"/>
+<ellipse cx="240" cy="356" rx="70" ry="18" fill="#2a3144"/>
+<ellipse cx="240" cy="350" rx="70" ry="18" fill="#3a4357"/>
+</svg>

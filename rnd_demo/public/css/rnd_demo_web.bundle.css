@@ -1,0 +1,84 @@
+/* Demo card on the login page (sits under the Royal glass login card). */
+.rnd-demo-card {
+	margin-top: 18px;
+	padding: 16px 16px 14px;
+	border-radius: 16px;
+	background: rgba(201, 162, 83, 0.1);
+	border: 1px solid rgba(230, 207, 153, 0.45);
+	color: #ffffff;
+	text-align: left;
+}
+.rnd-demo-card-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	font-size: 13px;
+	line-height: 1.45;
+	color: rgba(255, 255, 255, 0.82);
+}
+.rnd-demo-badge {
+	flex: none;
+	padding: 2px 9px;
+	border-radius: 999px;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: #1a1405;
+	background: linear-gradient(135deg, #f0d79e, #c9a253);
+}
+.rnd-demo-creds {
+	display: grid;
+	gap: 6px;
+	margin: 12px 0 14px;
+}
+.rnd-demo-creds > div {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 8px 12px;
+	border-radius: 10px;
+	background: rgba(255, 255, 255, 0.07);
+	font-size: 13.5px;
+}
+.rnd-demo-creds dt {
+	font-weight: 500;
+	color: rgba(255, 255, 255, 0.62);
+}
+.rnd-demo-creds dd {
+	margin: 0;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	color: #ffffff;
+	user-select: all;
+	overflow-wrap: anywhere;
+}
+.rnd-demo-actions {
+	display: flex;
+	gap: 10px;
+}
+.rnd-demo-actions button {
+	flex: 1;
+	height: 42px;
+	border-radius: 12px;
+	font-size: 14px;
+	font-weight: 650;
+	cursor: pointer;
+}
+.rnd-demo-go {
+	border: 0;
+	color: #1a1405;
+	background: linear-gradient(135deg, #f0d79e, #c9a253);
+}
+.rnd-demo-go:disabled {
+	opacity: 0.7;
+	cursor: progress;
+}
+.rnd-demo-fill {
+	color: #ffffff;
+	background: rgba(255, 255, 255, 0.08);
+	border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.rnd-demo-actions button:focus-visible {
+	outline: 2px solid #e6cf99;
+	outline-offset: 2px;
+}

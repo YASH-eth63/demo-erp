@@ -1,0 +1,4 @@
+Copyright (c) 2026 R&D store.in. All rights reserved.
+
+This app is proprietary. It runs on Frappe, ERPNext and HRMS, which are
+licensed under the GNU GPL v3; their licences are unchanged and apply to them.

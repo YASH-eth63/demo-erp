@@ -1,0 +1,156 @@
+{% extends "rnd_demo/templates/rnd_landing.html" %}
+
+{% macro cta(label, primary=True, cls="") -%}
+	{%- if logged_in -%}
+		<a class="rl-btn {{ 'rl-btn-gold' if primary else 'rl-btn-ghost' }} {{ cls }}" href="/app/rnd-apps">Open the ERP</a>
+	{%- elif demo.user -%}
+		<button type="button" class="rl-btn {{ 'rl-btn-gold' if primary else 'rl-btn-ghost' }} rl-try {{ cls }}">{{ label }}</button>
+	{%- else -%}
+		<a class="rl-btn {{ 'rl-btn-gold' if primary else 'rl-btn-ghost' }} {{ cls }}" href="/login">Sign in</a>
+	{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<header class="rl-nav" id="top">
+	<div class="rl-wrap rl-nav-in">
+		<a class="rl-brand" href="/" aria-label="R&amp;D store.in home">
+			<img src="/assets/rndstore_erp/images/rnd-logo.png" alt="" width="40" height="40">
+			<span><b>R&amp;D</b><small>store.in</small></span>
+		</a>
+		<button class="rl-burger" type="button" aria-expanded="false" aria-controls="rl-menu" aria-label="Menu"><span></span><span></span><span></span></button>
+		<nav class="rl-menu" id="rl-menu" aria-label="Main">
+			<a href="#hr">HR</a>
+			<a href="#modules">Modules</a>
+			<a href="#catalogue">Catalogue</a>
+			<a href="#demo">Demo</a>
+			{% if not logged_in %}<a class="rl-signin" href="/login">Sign in</a>{% endif %}
+			{{ cta("Try the demo") }}
+		</nav>
+	</div>
+</header>
+
+<main id="main">
+	<section class="rl-hero">
+		<div class="rl-wrap rl-hero-in">
+			<div class="rl-hero-text">
+				<p class="rl-eyebrow"><span class="rl-dot"></span> HR and ERP for growing Indian businesses</p>
+				<h1>Your people and your business, <em>in one place.</em></h1>
+				<p class="rl-lead">Employees, attendance, leave and payroll, together with sales, stock and GST-ready accounts. Simple on a phone, complete at a desk.</p>
+				<div class="rl-hero-cta">
+					{{ cta("Try the live demo") }}
+					<a class="rl-btn rl-btn-ghost" href="#hr">See what's inside</a>
+				</div>
+				<ul class="rl-ticks">
+					<li>GST ready</li><li>Attendance &amp; leave</li><li>Works on any phone</li>
+				</ul>
+			</div>
+
+			<div class="rl-mock" aria-hidden="true">
+				<div class="rl-mock-card">
+					<div class="rl-mock-top">
+						<div><small>People</small><strong>Your team today</strong></div>
+						<div class="rl-stack">{% for a in avatars %}<img src="{{ a }}" alt="" width="34" height="34">{% endfor %}</div>
+					</div>
+					<div class="rl-mock-kpis">
+						<div><i data-glass="users"></i><span>Headcount</span><b>{{ stats.employees }}</b></div>
+						<div><i data-glass="attendance"></i><span>Present</span><b>{{ stats.present }}</b></div>
+						<div><i data-glass="leaves"></i><span>On leave</span><b>{{ stats.on_leave }}</b></div>
+					</div>
+					<div class="rl-mock-chart">
+						{% for h in [62, 74, 70, 82, 78, 88, 84, 92, 86, 95, 90, 97] %}<span style="--h: {{ h }}%"></span>{% endfor %}
+					</div>
+					<div class="rl-mock-legend"><span><i class="c1"></i>Present</span><span><i class="c2"></i>Remote</span><span><i class="c3"></i>Leave</span></div>
+				</div>
+				<div class="rl-float rl-float-a"><i data-glass="payroll"></i><div><small>Payroll</small><b>Ready for 31st</b></div></div>
+				<div class="rl-float rl-float-b"><i data-glass="sales"></i><div><small>Sales this month</small><b>+18%</b></div></div>
+			</div>
+		</div>
+	</section>
+
+	<section class="rl-stats" aria-label="Demo at a glance">
+		<div class="rl-wrap rl-stats-in">
+			<div><b>{{ stats.employees }}</b><span>employees in the demo</span></div>
+			<div><b>{{ stats.products }}</b><span>products with pictures</span></div>
+			<div><b>{{ stats.invoices }}</b><span>sales invoices</span></div>
+			<div><b>Daily</b><span>fresh data, every morning</span></div>
+		</div>
+	</section>
+
+	<section class="rl-sec" id="hr">
+		<div class="rl-wrap">
+			<p class="rl-eyebrow">Human resources</p>
+			<h2>Everything HR needs, from day one to payday</h2>
+			<p class="rl-sub">Built on the same records your accounts use, so salaries, claims and costs always match.</p>
+			<div class="rl-grid rl-grid-3">
+				{% for key, head, text in [
+					("users", "Employee directory", "Profiles, documents, reporting lines and a searchable team directory."),
+					("attendance", "Attendance", "Daily marking, work-from-home, half days and monthly sheets."),
+					("leaves", "Leave", "Leave types, balances, approvals and a holiday calendar."),
+					("payroll", "Payroll", "Salary structures, slips and PF / ESI components."),
+					("recruitment", "Hiring", "Job openings, applicants, interviews and offers."),
+					("expense", "Expense claims", "Claims with receipts, approvals and posting to accounts."),
+				] %}
+				<article class="rl-feat"><i data-glass="{{ key }}"></i><h3>{{ head }}</h3><p>{{ text }}</p></article>
+				{% endfor %}
+			</div>
+		</div>
+	</section>
+
+	<section class="rl-sec rl-sec-alt" id="modules">
+		<div class="rl-wrap">
+			<p class="rl-eyebrow">Beyond HR</p>
+			<h2>The rest of the business, connected</h2>
+			<div class="rl-grid rl-grid-6">
+				{% for key, head in [("sales", "Sales"), ("buying", "Buying"), ("stock", "Stock"), ("accounts", "Accounts & GST"), ("projects", "Projects"), ("production", "Manufacturing")] %}
+				<div class="rl-mod"><i data-glass="{{ key }}"></i><span>{{ head }}</span></div>
+				{% endfor %}
+			</div>
+		</div>
+	</section>
+
+	<section class="rl-sec" id="catalogue">
+		<div class="rl-wrap">
+			<p class="rl-eyebrow">Sample catalogue</p>
+			<h2>Electronics and office furniture, ready to sell</h2>
+			<p class="rl-sub">The demo company trades in these. Make a quotation, sell, buy, and watch stock and accounts update.</p>
+			<div class="rl-grid rl-grid-4">
+				{% for p in products %}
+				<figure class="rl-prod">
+					<img src="{{ p.img }}" alt="{{ p.name }}" width="240" height="240" loading="lazy">
+					<figcaption><span>{{ p.group }}</span><b>{{ p.name }}</b><em>₹ {{ "{:,.0f}".format(p.price) }}</em></figcaption>
+				</figure>
+				{% endfor %}
+			</div>
+		</div>
+	</section>
+
+	<section class="rl-sec rl-demo" id="demo">
+		<div class="rl-wrap rl-demo-in">
+			<div>
+				<p class="rl-eyebrow">Live demo</p>
+				<h2>Try it now, nothing to install</h2>
+				<p class="rl-sub">You get a full working company with sample data. Change anything you like: it is reset every day{% if demo.reset_time %} at {{ demo.reset_time }}{% endif %}.</p>
+			</div>
+			{% if demo.user %}
+			<div class="rl-cred">
+				<dl>
+					<div><dt>Email</dt><dd>{{ demo.user }}</dd></div>
+					{% if demo.password %}<div><dt>Password</dt><dd>{{ demo.password }}</dd></div>{% endif %}
+				</dl>
+				{{ cta("Open the demo", cls="rl-btn-block") }}
+				<a class="rl-cred-alt" href="/login">or sign in with these details</a>
+			</div>
+			{% else %}
+			<div class="rl-cred">{{ cta("Sign in", cls="rl-btn-block") }}</div>
+			{% endif %}
+		</div>
+	</section>
+</main>
+
+<footer class="rl-foot">
+	<div class="rl-wrap rl-foot-in">
+		<span>© {{ year }} R&amp;D store.in</span>
+		<nav aria-label="Footer"><a href="#hr">HR</a><a href="#modules">Modules</a><a href="/login">Sign in</a></nav>
+	</div>
+</footer>
+{% endblock %}
