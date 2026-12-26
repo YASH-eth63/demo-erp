@@ -22,6 +22,9 @@ curl -fsSL https://raw.githubusercontent.com/YASH-eth63/demo-erp/main/setup.sh -
 sudo bash ~/setup.sh
 ```
 
+Everything lives in `~/demo-bench` (the app is `~/demo-bench/apps/rnd_demo`).
+Later updates: `sudo bash ~/demo-bench/apps/rnd_demo/setup.sh`
+
 Read `docs/INSTALL.md` first. The script builds a separate bench in `/home/frappe/demo-bench`
 on its own ports, so the production bench is never touched.
 

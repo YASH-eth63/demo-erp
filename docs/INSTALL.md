@@ -43,7 +43,24 @@ It asks for two passwords on the screen (nothing is saved in the log):
 * a **new** Administrator password for the demo site; keep it private
 
 It takes 15 to 30 minutes. At the end it prints the demo link and the public demo login.
-Running it again later pulls the newest version and skips finished steps.
+Everything ends up in **one folder**, like production's `~/frappe-bench`:
+
+```
+~/demo-bench/                 the whole demo (its own bench)
+~/demo-bench/apps/rnd_demo/   the demo app: the folder we work in
+~/demo-bench/sites/           the demo site
+~/demo-bench/golden/          snapshot used by the nightly reset
+```
+
+After the first install you can delete the downloaded file (`rm ~/setup.sh`).
+To update or finish an interrupted install, run the copy inside the bench:
+
+```bash
+sudo bash ~/demo-bench/apps/rnd_demo/setup.sh
+```
+
+It pulls the newest version (unless you have unsaved edits in `apps/rnd_demo`,
+which it keeps) and skips finished steps.
 
 ### Options
 

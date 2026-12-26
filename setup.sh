@@ -7,8 +7,14 @@
 # 1. Checks that the server can read demo-erp. The repo is public, so this
 #    needs nothing; if DEMO_REPO is an SSH address (git@...), it makes sure
 #    the frappe user has a key GitHub accepts and shows it if not.
-# 2. Clones demo-erp, or pulls the latest version if it is already there.
-# 3. Runs scripts/install.sh from it (separate demo bench next to production).
+# 2. Gets the code. Everything lives in ONE folder, like production's
+#    ~/frappe-bench:  ~/demo-bench   (the demo app is ~/demo-bench/apps/rnd_demo,
+#    the folder you work in). Before the bench exists, a temporary copy is used
+#    and removed afterwards, so nothing is left lying around in the home folder.
+# 3. Runs scripts/install.sh from it.
+#
+# Later runs (update / finish an interrupted install):
+#   sudo bash ~/demo-bench/apps/rnd_demo/setup.sh
 #
 # Any setting of install.sh can be given here too, for example
 #   sudo DEMO_DOMAIN=demo.rndstore.in DEMO_PW='Try@2026' bash setup.sh
@@ -19,7 +25,9 @@ FRAPPE_USER="${FRAPPE_USER:-frappe}"
 DEMO_REPO="${DEMO_REPO:-https://github.com/YASH-eth63/demo-erp.git}"
 DEMO_REPO_BRANCH="${DEMO_REPO_BRANCH:-main}"
 FRAPPE_HOME="$(getent passwd "$FRAPPE_USER" | cut -d: -f6 || true)"
-SRC="${SRC:-$FRAPPE_HOME/demo-erp-src}"
+DEMO_BENCH="${DEMO_BENCH:-$FRAPPE_HOME/demo-bench}"
+APP_DIR="$DEMO_BENCH/apps/rnd_demo"
+OLD_SRC="$FRAPPE_HOME/demo-erp-src"   # used by earlier versions of this script
 
 say() { printf '\n\e[32m== %s\e[0m\n' "$*"; }
 die() { printf '\n\e[31mERROR: %s\e[0m\n' "$*" >&2; exit 1; }
@@ -65,15 +73,37 @@ fi
 echo "   ok: $DEMO_REPO"
 
 # ------------------------------------------------------------------ 2. get the code
-say "Code in $SRC"
-if [[ -d "$SRC/.git" ]]; then
-	as_frappe "git -C '$SRC' fetch origin '$DEMO_REPO_BRANCH' && git -C '$SRC' checkout -q '$DEMO_REPO_BRANCH' && git -C '$SRC' reset -q --hard 'origin/$DEMO_REPO_BRANCH'"
+TMP_SRC=""
+if [[ -d "$APP_DIR/.git" ]]; then
+	SRC="$APP_DIR"
+	say "Code in $SRC"
+	if [[ -n "$(as_frappe "git -C '$SRC' status --porcelain --untracked-files=no")" ]]; then
+		echo "   You have unsaved changes here, so it is not updated from GitHub (they are kept)."
+	else
+		as_frappe "git -C '$SRC' pull -q --ff-only" || echo "   Could not update from GitHub, using the current version."
+	fi
 else
-	as_frappe "git clone -q --branch '$DEMO_REPO_BRANCH' '$DEMO_REPO' '$SRC'"
+	TMP_SRC="$(as_frappe "mktemp -d")"
+	SRC="$TMP_SRC/demo-erp"
+	say "Code (temporary copy until $DEMO_BENCH exists)"
+	as_frappe "git clone -q --depth 1 --branch '$DEMO_REPO_BRANCH' '$DEMO_REPO' '$SRC'"
 fi
 echo "   version: $(as_frappe "git -C '$SRC' log -1 --format='%h %s'")"
 
+# The loose copy made by earlier versions: remove it if it is an untouched clone.
+if [[ -d "$OLD_SRC/.git" ]] && [[ -z "$(as_frappe "git -C '$OLD_SRC' status --porcelain")" ]] \
+	&& [[ "$(as_frappe "git -C '$OLD_SRC' remote get-url origin" 2>/dev/null || true)" == *demo-erp* ]]; then
+	rm -rf "$OLD_SRC" && echo "   removed the old loose copy $OLD_SRC (everything is in $DEMO_BENCH now)"
+fi
+
 # ------------------------------------------------------------------ 3. install
 say "Installing (this calls scripts/install.sh)"
-export DEMO_REPO DEMO_REPO_BRANCH FRAPPE_USER
-exec bash "$SRC/scripts/install.sh"
+export DEMO_REPO DEMO_REPO_BRANCH FRAPPE_USER DEMO_BENCH
+status=0
+bash "$SRC/scripts/install.sh" || status=$?
+[[ -n "$TMP_SRC" ]] && rm -rf "$TMP_SRC"
+if (( status == 0 )); then
+	printf '\n   Everything is in %s; the demo app (where you work) is %s\n' "$DEMO_BENCH" "$APP_DIR"
+	printf '   Run again later with:  sudo bash %s/setup.sh\n' "$APP_DIR"
+fi
+exit "$status"
