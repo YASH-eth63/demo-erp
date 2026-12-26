@@ -38,9 +38,10 @@ SOCKETIO_PORT="${SOCKETIO_PORT:-9001}"
 REDIS_QUEUE_PORT="${REDIS_QUEUE_PORT:-11001}"
 REDIS_CACHE_PORT="${REDIS_CACHE_PORT:-13001}"
 
-# rndstore_erp is private: it is fetched with the frappe user's GitHub key, as production does.
+# rndstore_erp is private: by default it is copied from production's own folder
+# (read only), so no GitHub login is needed and the demo runs the same version.
 # demo-erp is public: plain HTTPS, no key needed.
-RNDSTORE_REPO="${RNDSTORE_REPO:-}"   # default: the remote of production's rndstore_erp
+RNDSTORE_REPO="${RNDSTORE_REPO:-}"   # default: production's own copy (read only), see below
 DEMO_REPO="${DEMO_REPO:-https://github.com/YASH-eth63/demo-erp.git}"
 DEMO_REPO_BRANCH="${DEMO_REPO_BRANCH:-main}"
 
@@ -103,11 +104,13 @@ fi
 info "Python for the demo bench: $PY_BIN"
 
 if [[ -z "$RNDSTORE_REPO" && -d "$PROD_BENCH/apps/rndstore_erp/.git" ]]; then
-	RNDSTORE_REPO="$(as_frappe "git -C '$PROD_BENCH/apps/rndstore_erp' remote get-url origin")"
+	RNDSTORE_REPO="$(readlink -f "$PROD_BENCH/apps/rndstore_erp")"
 fi
-[[ -n "$RNDSTORE_REPO" ]] || die "set RNDSTORE_REPO to the rndstore_erp git URL"
-info "rndstore_erp from $RNDSTORE_REPO"
-info "rnd_demo     from $DEMO_REPO ($DEMO_REPO_BRANCH)"
+[[ -n "$RNDSTORE_REPO" ]] || die "rndstore_erp not found in $PROD_BENCH/apps; set RNDSTORE_REPO to its git URL or folder"
+# Never show a password or token that may be part of a git URL.
+mask() { sed -E 's#(://)[^/@]+@#\1***@#' <<<"$1"; }
+info "rndstore_erp from $(mask "$RNDSTORE_REPO")"
+info "rnd_demo     from $(mask "$DEMO_REPO") ($DEMO_REPO_BRANCH)"
 
 if [[ ! -d "$DEMO_BENCH" ]]; then
 	for p in "$WEB_PORT" "$SOCKETIO_PORT" "$REDIS_QUEUE_PORT" "$REDIS_CACHE_PORT"; do
@@ -136,8 +139,8 @@ else
 fi
 
 info "Repos reachable?"
-as_frappe "git ls-remote --exit-code '$RNDSTORE_REPO' >/dev/null" || die "cannot read $RNDSTORE_REPO as $FRAPPE_USER"
-as_frappe "git ls-remote --exit-code '$DEMO_REPO' >/dev/null" || die "cannot read $DEMO_REPO as $FRAPPE_USER"
+as_frappe "git ls-remote --exit-code '$RNDSTORE_REPO' >/dev/null" || die "cannot read $(mask "$RNDSTORE_REPO") as $FRAPPE_USER"
+as_frappe "git ls-remote --exit-code '$DEMO_REPO' >/dev/null" || die "cannot read $(mask "$DEMO_REPO") as $FRAPPE_USER"
 
 # ------------------------------------------------------------------ passwords
 SITE_EXISTS=0
@@ -183,7 +186,20 @@ get_app() {  # get_app name "bench get-app args"
 get_app erpnext "--branch '$FRAPPE_BRANCH' erpnext"
 get_app hrms "--branch '$FRAPPE_BRANCH' hrms"
 get_app india_compliance "--branch '$FRAPPE_BRANCH' https://github.com/resilient-tech/india-compliance"
-get_app rndstore_erp "'$RNDSTORE_REPO'"
+if [[ -d "$RNDSTORE_REPO" ]]; then
+	# Copy from production's folder with plain git (bench would re-read the
+	# GitHub address inside it and download from there instead).
+	if [[ -d "$DEMO_BENCH/apps/rndstore_erp" ]]; then
+		info "rndstore_erp: present, pulling from production's copy"
+		in_bench "git -C apps/rndstore_erp pull -q --ff-only upstream" | tee -a "$LOG" || warn "rndstore_erp: pull failed, keeping current version"
+	else
+		in_bench "git clone -q --origin upstream '$RNDSTORE_REPO' apps/rndstore_erp"
+		logged in_bench "./env/bin/python -m pip install -q -e apps/rndstore_erp"
+	fi
+	in_bench "grep -qx rndstore_erp sites/apps.txt || echo rndstore_erp >> sites/apps.txt"
+else
+	get_app rndstore_erp "'$RNDSTORE_REPO'"
+fi
 get_app rnd_demo "--branch '$DEMO_REPO_BRANCH' '$DEMO_REPO'"
 logged in_bench "bench build"
 
