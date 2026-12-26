@@ -1,9 +1,9 @@
 // Desk side of the demo: glass icons for the launcher, the demo banner and a
 // branded About box (Frappe's lists the framework and app names).
 import { glassIcon } from "./glass_icons";
+import { watchLauncher } from "./launcher_glass";
 
-window.rnd_icon_renderer = (key) => glassIcon(key);
-window.rnd_glass_icon = glassIcon;
+window.rnd_glass_icon = glassIcon; // used by the HR dashboard page
 
 function mountBanner() {
 	const info = frappe.boot && frappe.boot.rnd_demo;
@@ -35,5 +35,6 @@ function brandedAbout() {
 
 $(document).on("app_ready", () => {
 	mountBanner();
+	watchLauncher();
 	if (frappe.ui.misc) frappe.ui.misc.about = brandedAbout;
 });

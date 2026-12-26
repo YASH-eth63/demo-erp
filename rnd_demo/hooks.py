@@ -34,7 +34,8 @@ website_redirects = [
 # ---------------------------------------------------------------- desk
 boot_session = "rnd_demo.demo.boot_session"
 
-# Tiles added to rndstore_erp's launcher (see rndstore_erp.launcher).
+# Tiles added to rndstore_erp's launcher by rnd_demo.launcher (rndstore_erp
+# itself is not changed; see override_whitelisted_methods below).
 rnd_launcher_extra = [
 	{
 		"name": "HR Dashboard",
@@ -53,6 +54,8 @@ doc_events = {
 	"User": {"before_validate": "rnd_demo.demo.guard_demo_user"},
 }
 override_whitelisted_methods = {
+	# rndstore_erp's launcher tiles plus the demo's own (HR Dashboard).
+	"rndstore_erp.launcher.launcher_items": "rnd_demo.launcher.launcher_items",
 	# The change-password call writes the password directly, without the
 	# User validate hook, so it is wrapped as well.
 	"frappe.core.doctype.user.user.update_password": "rnd_demo.demo.update_password",
