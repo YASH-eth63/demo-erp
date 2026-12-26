@@ -90,7 +90,7 @@ step "Checks"
 [[ $EUID -eq 0 ]] || die "run with sudo: sudo bash $0"
 [[ -n "$FRAPPE_HOME" ]] || die "user '$FRAPPE_USER' does not exist"
 as_frappe "command -v bench >/dev/null" || die "bench is not installed for $FRAPPE_USER"
-for cmd in git supervisorctl nginx ss mysql redis-server node; do
+for cmd in git supervisorctl nginx ss mysql redis-server redis-cli node; do
 	command -v "$cmd" >/dev/null || die "'$cmd' is missing (production should already have it)"
 done
 [[ "$DEMO_BENCH" != "$PROD_BENCH" ]] || die "DEMO_BENCH must not be the production bench"
@@ -143,8 +143,12 @@ as_frappe "git ls-remote --exit-code '$RNDSTORE_REPO' >/dev/null" || die "cannot
 as_frappe "git ls-remote --exit-code '$DEMO_REPO' >/dev/null" || die "cannot read $(mask "$DEMO_REPO") as $FRAPPE_USER"
 
 # ------------------------------------------------------------------ passwords
-SITE_EXISTS=0
-[[ -d "$DEMO_BENCH/sites/$DEMO_DOMAIN" ]] && SITE_EXISTS=1
+SITE_DIR="$DEMO_BENCH/sites/$DEMO_DOMAIN"
+SITE_OK="$SITE_DIR/.rnd_demo_site_ok"   # written only after the site was fully created
+SITE_EXISTS=0; SITE_BROKEN=0
+if [[ -f "$SITE_OK" ]]; then SITE_EXISTS=1
+elif [[ -d "$SITE_DIR" ]]; then SITE_BROKEN=1
+fi
 if (( ! SITE_EXISTS )); then
 	step "Passwords (typed here, never saved in the log)"
 	ask_secret DB_ROOT_PW "MariaDB root password (the one production uses)" 1
@@ -172,6 +176,21 @@ in_bench "bench set-config -g background_workers 1"
 in_bench "bench set-config -g gunicorn_workers 2"
 in_bench "bench set-config -g dns_multitenant 1"   # nginx matches by domain, no default_server
 in_bench "bench setup redis" | tee -a "$LOG"
+
+# The demo's own Redis (ports above). Supervisor runs it once step "Supervisor"
+# is done; until then (and on a first install) start it here, for the build only.
+TEMP_REDIS=0
+redis_up() { redis-cli -p "$1" ping >/dev/null 2>&1; }
+for conf in redis_queue:"$REDIS_QUEUE_PORT" redis_cache:"$REDIS_CACHE_PORT"; do
+	name=${conf%%:*}; port=${conf##*:}
+	if ! redis_up "$port"; then
+		in_bench "redis-server config/$name.conf --daemonize yes" >/dev/null
+		for _ in 1 2 3 4 5 6 7 8 9 10; do redis_up "$port" && break; sleep 1; done
+		redis_up "$port" || die "the demo's Redis ($name, port $port) did not start, see $DEMO_BENCH/config/$name.conf"
+		TEMP_REDIS=1
+	fi
+done
+(( TEMP_REDIS )) && info "demo Redis started for the build (ports $REDIS_QUEUE_PORT, $REDIS_CACHE_PORT)"
 
 # ------------------------------------------------------------------ 2. apps
 step "Apps"
@@ -208,11 +227,21 @@ step "Site $DEMO_DOMAIN"
 if (( SITE_EXISTS )); then
 	info "exists, skipped"
 else
+	if (( SITE_BROKEN )); then
+		# Left over from a run that stopped half way: remove only this demo site
+		# (its own folder and its own database, named in its own site_config.json).
+		warn "unfinished demo site from an earlier run found; removing it and starting the site again"
+		DB_ROOT_PW="$DB_ROOT_PW" sudo -u "$FRAPPE_USER" -H --preserve-env=DB_ROOT_PW bash -lc \
+			"cd '$DEMO_BENCH' && bench drop-site '$DEMO_DOMAIN' --db-root-username root --db-root-password \"\$DB_ROOT_PW\" --no-backup --force" 2>&1 \
+			| grep -v -i password | tee -a "$LOG" || true
+		[[ -d "$SITE_DIR" ]] && rm -rf "$SITE_DIR"
+	fi
 	# Passwords go through the environment, not the command line or the log.
 	DB_ROOT_PW="$DB_ROOT_PW" ADMIN_PW="$ADMIN_PW" sudo -u "$FRAPPE_USER" -H --preserve-env=DB_ROOT_PW,ADMIN_PW bash -lc \
 		"cd '$DEMO_BENCH' && bench new-site '$DEMO_DOMAIN' --db-root-username root --db-root-password \"\$DB_ROOT_PW\" --admin-password \"\$ADMIN_PW\" --install-app erpnext --install-app hrms --install-app india_compliance --install-app rndstore_erp --install-app rnd_demo" 2>&1 \
 		| grep -v -i password | tee -a "$LOG"
 	unset DB_ROOT_PW ADMIN_PW
+	as_frappe "touch '$SITE_OK'"
 fi
 for app in erpnext hrms india_compliance rndstore_erp rnd_demo; do
 	grep -q "^$app" <<<"$(in_bench "bench --site '$DEMO_DOMAIN' list-apps")" || logged in_bench "bench --site '$DEMO_DOMAIN' install-app $app"
@@ -261,6 +290,10 @@ if ! nginx -t >>"$LOG" 2>&1; then
 	die "nginx rejected the demo config; it was removed again, production is unchanged. Details: $LOG"
 fi
 systemctl reload nginx
+if (( TEMP_REDIS )); then   # stop the build-time Redis so supervisor can take the ports
+	for port in "$REDIS_QUEUE_PORT" "$REDIS_CACHE_PORT"; do redis-cli -p "$port" shutdown >/dev/null 2>&1 || true; done
+	sleep 2
+fi
 supervisorctl reread | tee -a "$LOG"
 supervisorctl update | tee -a "$LOG"
 sleep 5
