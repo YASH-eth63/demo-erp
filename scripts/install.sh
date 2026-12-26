@@ -167,14 +167,14 @@ if [[ -d "$DEMO_BENCH" ]]; then
 else
 	logged as_frappe "cd '$FRAPPE_HOME' && bench init --frappe-branch '$FRAPPE_BRANCH' --python '$PY_BIN' --skip-redis-config-generation '$(basename "$DEMO_BENCH")'"
 fi
-in_bench "bench set-config -g webserver_port $WEB_PORT"
-in_bench "bench set-config -g socketio_port $SOCKETIO_PORT"
+in_bench "bench set-config -g -p webserver_port $WEB_PORT"
+in_bench "bench set-config -g -p socketio_port $SOCKETIO_PORT"
 in_bench "bench set-config -g redis_cache redis://127.0.0.1:$REDIS_CACHE_PORT"
 in_bench "bench set-config -g redis_queue redis://127.0.0.1:$REDIS_QUEUE_PORT"
 in_bench "bench set-config -g redis_socketio redis://127.0.0.1:$REDIS_QUEUE_PORT"
-in_bench "bench set-config -g background_workers 1"
-in_bench "bench set-config -g gunicorn_workers 2"
-in_bench "bench set-config -g dns_multitenant 1"   # nginx matches by domain, no default_server
+in_bench "bench set-config -g -p background_workers 1"
+in_bench "bench set-config -g -p gunicorn_workers 2"
+in_bench "bench set-config -g -p dns_multitenant 1"   # nginx matches by domain, no default_server
 in_bench "bench setup redis" | tee -a "$LOG"
 
 # The demo's own Redis (ports above). Supervisor runs it once step "Supervisor"
@@ -290,7 +290,9 @@ if ! nginx -t >>"$LOG" 2>&1; then
 	die "nginx rejected the demo config; it was removed again, production is unchanged. Details: $LOG"
 fi
 systemctl reload nginx
-if (( TEMP_REDIS )); then   # stop the build-time Redis so supervisor can take the ports
+# Stop the Redis started for the build (this run or an interrupted one), so
+# supervisor can take its ports. Skipped once supervisor already runs it.
+if ! grep -qE "^$(basename "$DEMO_BENCH")-redis.*RUNNING" <<<"$(supervisorctl status 2>/dev/null || true)"; then
 	for port in "$REDIS_QUEUE_PORT" "$REDIS_CACHE_PORT"; do redis-cli -p "$port" shutdown >/dev/null 2>&1 || true; done
 	sleep 2
 fi
